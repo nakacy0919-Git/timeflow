@@ -16,6 +16,28 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:7px;bor
 @media(max-width:900px){.dashboard{grid-template-columns:minmax(0,1fr) minmax(245px,.75fr)}.side{grid-column:1/-1;position:static;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.side button{flex:1;justify-content:center;min-height:44px;font-size:13px}.sideFoot{display:none}.work{grid-column:1}.right{grid-column:2}.panel{border-radius:18px}}
 @media(max-width:660px){.dashboard{display:flex;flex-direction:column;padding:8px 10px 20px;gap:10px}.dashboard>*{width:100%}.topbar{padding:12px 10px 7px}.brand{gap:8px}.logo{width:37px;height:37px;border-radius:11px}.logo .glyph{width:23px;height:23px}.brand h1{font-size:25px}.datePill{font-size:12px;padding:6px 9px}.gear{width:40px}.side button{font-size:11px;flex:1 0 28%;padding:6px}.hero h2{font-size:21px}.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.heroIcon{display:none}.filterPanel,.resultPanel{padding:12px}.right{gap:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.reviewScroll{max-width:100%}body{background-attachment:scroll;background-size:auto 100vh}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
+
+/* TimeFlow: stable selector layout and weekday pastel palette */
+.filterPanel{container-type:inline-size}.selector{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.selector>div{min-width:0}
+.selector>div+div{border-left:0;padding-left:0}
+#days,#periods{display:grid;grid-template-columns:repeat(6,minmax(44px,1fr));gap:6px}
+#days button,#periods button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;min-height:54px;padding:6px 2px;gap:4px;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;writing-mode:horizontal-tb;line-height:1.2;font-size:16px;font-weight:750}
+#periods button .slotLabel,#periods button small{display:block;flex:none;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;line-height:1.2;margin:0;writing-mode:horizontal-tb}
+#periods button small{font-size:11px;font-weight:600}
+#days button{--day-top:#edf5ff;--day-bottom:#d4e8ff;--day-ink:#29557c;--day-edge:#b1cde7;background:linear-gradient(155deg,var(--day-top),var(--day-bottom));color:var(--day-ink);border-color:var(--day-edge);box-shadow:0 2px 6px #174b5c0d}
+#days button:nth-child(2){--day-top:#fff4ed;--day-bottom:#ffdfd5;--day-ink:#824b39;--day-edge:#ebc5b6}
+#days button:nth-child(3){--day-top:#f0fff8;--day-bottom:#d1f3e2;--day-ink:#246448;--day-edge:#addcc6}
+#days button:nth-child(4){--day-top:#f9f3ff;--day-bottom:#e6dafa;--day-ink:#60477e;--day-edge:#cfc0e8}
+#days button:nth-child(5){--day-top:#fffbea;--day-bottom:#ffedb7;--day-ink:#765717;--day-edge:#e5d394}
+#days button:nth-child(6){--day-top:#fdf1f8;--day-bottom:#f4d9e9;--day-ink:#804667;--day-edge:#e0bcd2}
+#days button.active{background:linear-gradient(155deg,var(--day-top),var(--day-bottom));color:var(--day-ink);border-color:var(--day-ink);box-shadow:inset 0 0 0 1px var(--day-ink),0 3px 8px #174b5c19}
+#periods button.active{background:linear-gradient(145deg,#20b8b2,#087d8a);color:#fff}
+#periods button.active small{color:#fff}
+@container (min-width:650px){.selector>div{grid-row:1}.selector>div+div{border-left:1px solid #c4e2e9;padding-left:14px}.selector{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:309px){#days,#periods{grid-template-columns:repeat(3,minmax(44px,1fr))}}
+/* Safe fallbacks for browsers without container queries. */
+@media(max-width:390px){#days,#periods{grid-template-columns:repeat(3,minmax(44px,1fr))}}
 </style>
 </head>
 <body>
@@ -43,7 +65,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}c
 const key=()=>day+"-"+period,name=t=>data.state.names[t.id]||t.name,status=(t,k=key())=>data.state.verified[t.id]===true?(data.state.status[t.id]?.[k]||"unknown"):"unknown",guess=(t,k=key())=>t.slots[k]?.guess||"unknown";
 function counts(k=key()){const c={free:0,busy:0,unknown:0,candidate:0};for(const t of data.teachers){if(data.state.excluded[t.id])continue;const s=status(t,k);c[s]++;if(s==="unknown"&&guess(t,k)==="free")c.candidate++}return c}
 function select(d,p){day=d;period=Math.min(p,d===5?2:6);render()}
-function buttons(el,items,active,fn){el.replaceChildren();items.forEach(([v,label,sub,disabled])=>{const b=document.createElement("button");b.textContent=label;b.disabled=!!disabled;b.className=v===active?"active":"";if(sub){const s=document.createElement("small");s.textContent=sub;b.append(s)}b.onclick=()=>fn(v);el.append(b)})}
+function buttons(el,items,active,fn){el.replaceChildren();items.forEach(([v,label,sub,disabled])=>{const b=document.createElement("button");if(el.id==="periods"){const labelEl=document.createElement("span");labelEl.className="slotLabel";labelEl.textContent=label;b.append(labelEl)}else b.textContent=label;b.disabled=!!disabled;b.className=v===active?"active":"";if(el.id==="periods"||el.id==="days")b.setAttribute("aria-pressed",String(v===active));if(sub){const s=document.createElement("small");s.textContent=sub;b.append(s)}b.onclick=()=>fn(v);el.append(b)})}
 function render(){
  buttons($("#days"),DAYS.map((d,i)=>[i,d]),day,d=>select(d,period));
  buttons($("#periods"),Array.from({length:6},(_,i)=>[i+1,(i+1)+"限",day===5&&i>1?"対象外":counts(day+"-"+(i+1)).free+"人",day===5&&i>1]),period,p=>select(day,p));
