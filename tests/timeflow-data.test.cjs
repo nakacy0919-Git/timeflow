@@ -30,3 +30,15 @@ test('excluded teachers and invalid links are not included',()=>{
   assert.equal(run('data.lessons[0].subjectStatus'),'candidate');
   assert.equal(run('allSlotKeys().length'),32);
 });
+test('teacher weekly schedule distinguishes candidates, confirmation and linked lessons',()=>{
+  const run=runtime();
+  run('data=normalize({teachers:[{id:"a",name:"Example",slots:{"0-1":{guess:"free"},"0-2":{guess:"busy"}}},{id:"b",name:"Example",slots:{}}],lessons:[{classId:"1-1",day:0,period:2,subject:"English",teacherName:"Example",teacherId:"a"},{classId:"2-1",day:0,period:1,subject:"Math",teacherName:"Example",teacherId:"a"},{classId:"3-1",day:0,period:2,subject:"History",teacherName:"Example",teacherId:"b"}]})');
+  assert.equal(run('teacherWeek(data.teachers[0]).length'),32);
+  assert.equal(run('teacherWeek(data.teachers[0])[0].conflict'),true);
+  assert.equal(run('teacherWeek(data.teachers[0])[1].lessons.length'),1);
+  assert.equal(run('teacherWeek(data.teachers[0])[1].lessons[0].subject'),'English');
+  assert.equal(run('teacherWeek(data.teachers[0])[1].state'),'unknown');
+  assert.equal(run('teacherWeek(data.teachers[0])[2].candidate'),'unknown');
+  run('data.state.verified.a=true;data.state.status.a={"0-2":"busy"}');
+  assert.equal(run('teacherWeek(data.teachers[0])[1].state'),'busy');
+});
